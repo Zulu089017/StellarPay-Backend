@@ -18,6 +18,7 @@ import { ingestEvents } from "./events/stream.js";
 import { BRIDGE_EVENT_ABI, BridgeLogError, mapBridgeLog } from "./events/evm.js";
 import { runReconciliation } from "./reconcile/service.js";
 import { SorobanViewReader } from "./reconcile/stellarReader.js";
+import { isAlertEmailEnabled, sendReconcileAlertEmail } from "./alerts/reconcileAlertEmail.js";
 
 const logger = pino({ transport: { target: "pino-pretty", options: { colorize: true } } });
 const prisma = new PrismaClient();
@@ -44,6 +45,11 @@ const RECONCILE_WRAPPED = (process.env.RECONCILE_WRAPPED_ASSETS ?? "")
   .filter((w) => w.asset && /^C[A-Z2-7]{55}$/.test(w.contractId));
 const API_URL = process.env.API_URL ?? "";
 const ALERT_WEBHOOK = process.env.RECONCILE_ALERT_WEBHOOK ?? "";
+const ALERT_EMAIL_TO = (process.env.RECONCILE_ALERT_EMAIL_TO ?? "")
+  .split(",")
+  .map((entry) => entry.trim())
+  .filter(Boolean);
+const ALERT_EMAIL_ENABLED = isAlertEmailEnabled() && ALERT_EMAIL_TO.length > 0;
 
 const ETHEREUM_RPC = process.env.ETHEREUM_RPC ?? "https://eth.llamarpc.com";
 const ETHEREUM_BRIDGE = process.env.ETHEREUM_BRIDGE ?? "0x0";
@@ -191,7 +197,17 @@ async function reconcileOnce(trigger: string) {
               signal: AbortSignal.timeout(5_000),
             });
           }
-        : undefined,
+        : ALERT_EMAIL_ENABLED
+          ? async ({ runId, mismatches }) => {
+              const result = await sendReconcileAlertEmail(
+                { runId, mismatches },
+                { to: ALERT_EMAIL_TO },
+              );
+              if (!result.success) {
+                logger.warn({ code: result.code }, "reconcile alert email not sent");
+              }
+            }
+          : undefined,
     });
 
     reconcileRunsTotal.inc({ status: outcome.status });
