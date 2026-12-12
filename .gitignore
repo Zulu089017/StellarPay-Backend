@@ -1,0 +1,21 @@
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+
+# Local data / logs / OS
+infra/data/
+*.log
+*.pid
+.DS_Store
+.idea/
+.vscode/

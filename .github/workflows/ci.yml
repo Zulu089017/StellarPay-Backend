@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: ${{ matrix.workspace }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        workspace:
+          - "@stellarpay/api"
+          - "@stellarpay/bridge"
+          - "@stellarpay/indexer"
+          - "@stellarpay/relayer"
+          - "@stellarpay/notification"
+          - "@stellarpay/analytics"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run prisma:generate
+      - run: npm run typecheck -w ${{ matrix.workspace }}
+      - run: npm run lint -w ${{ matrix.workspace }}
+      - run: npm test -w ${{ matrix.workspace }}
+      - name: Audit (advisory)
+        run: npm audit --audit-level=high || true
+
+  build:
+    name: Build all workspaces
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run format:check || true

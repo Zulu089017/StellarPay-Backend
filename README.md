@@ -1,0 +1,152 @@
+# StellarPay Backend
+
+The off-chain half of StellarPay: the public API, the cross-chain bridge
+middleware, the relayer, the event indexer and two support packages. Everything
+here talks to the deployed Soroban contracts on Stellar Testnet and to the EVM
+`Bridge` on the source chains.
+
+- Repository: `StellarPay-Backend`
+- License: Apache-2.0
+- Runtime: Node.js >= 22.5 (the API tests use `testcontainers`, which needs it)
+- Package manager: **npm workspaces** (no pnpm, no Turborepo)
+
+## Services
+
+| Path                    | Package                    | Purpose                                                                 | Port |
+| ----------------------- | -------------------------- | ----------------------------------------------------------------------- | ---- |
+| `apps/api`              | `@stellarpay/api`          | REST + WebSocket API: markets, positions, events, quotes, health factor | 4000 |
+| `services/payment`      | `@stellarpay/bridge`       | Wrap (EVM → Stellar) and unwrap → `Bridge.release` (Stellar → EVM)      | 4100 |
+| `services/indexer`      | `@stellarpay/indexer`      | Soroban + EVM event indexer, `X-1…X-4` reconciler                       | 4200 |
+| `services/cron`         | `@stellarpay/relayer`      | Transaction submission / retry loop                                     | —    |
+| `services/notification` | `@stellarpay/notification` | WebSocket fan-out helper                                                | —    |
+| `services/analytics`    | `@stellarpay/analytics`    | TVL / protocol analytics helpers                                        | —    |
+
+API reference: [`docs/api.md`](docs/api.md).
+
+## What the backend reads from the chain
+
+The backend never imports another StellarPay repository. It is configured with
+contract IDs and RPC endpoints through environment variables:
+
+| Value                               | Where it comes from                                     |
+| ----------------------------------- | ------------------------------------------------------- |
+| `lending_controller` contract ID    | `STELLAR_CONTROLLER`                                    |
+| wrapped asset / pool / oracle IDs   | `STELLAR_EVENT_CONTRACTS`, `STELLAR_POOL` (indexer)     |
+| EVM `Bridge` addresses              | `ETHEREUM_BRIDGE`, `POLYGON_BRIDGE` (bridge middleware) |
+| REST/WS endpoint the frontend calls | `PORT` + `CORS_ORIGINS` on the API                      |
+
+Current testnet IDs (deployment 2026-11-04):
+
+```
+lending_controller  CDEVH2BOD4SMPNEORPO33A47PWN6A2IBAUETSF6U4XJ6FZ7IMMVMYZUI
+lending_pool        CCPTC2QKVXFA25CJRRQD7NZZ5WSA27EBWWJH4MFFKSM27SKNKB3H5JQL
+oracle              CBXHLNCRHAO6JPKEBKKKRCQUN6FQ4PAYB7FJH7BEMGANELPVBEAN34WU
+collateral_vault    CC5Z2WNZD2VSAC6R2HGIHJIZY5LKSGT74SQ5SLBCHGPUS4N4G56USOXH
+liquidation         CDG34DGA3GSYVGDIEAUJVLTX2XOD2UDAEPFBH2FGG3VUEFEQVFQR5RX7
+```
+
+No EVM `Bridge` is deployed: those addresses are placeholders and the release
+path stays disabled until a deployment exists.
+
+## Install
+
+```bash
+git clone https://github.com/ZuLu0890/StellarPay-Backend.git
+cd StellarPay-Backend
+npm ci
+npm run prisma:generate
+```
+
+## Local development
+
+```bash
+docker compose up -d          # Postgres 16 (:5432) + Redis 7 (:6379)
+
+# each service reads its own .env
+cp apps/api/.env.example          apps/api/.env
+cp services/payment/.env.example  services/payment/.env
+cp services/indexer/.env.example  services/indexer/.env
+cp services/cron/.env.example     services/cron/.env
+
+npm run prisma:db:push -w @stellarpay/api     # create tables
+npm run dev:api                               # http://localhost:4000/health
+npm run dev:bridge                            # http://localhost:4100/health
+npm run dev:indexer                           # http://localhost:4200/health
+npm run dev:relayer
+```
+
+## Build, type-check, lint, test
+
+```bash
+npm run build       # prisma generate + tsc for every workspace
+npm run typecheck   # prisma generate + tsc --noEmit for every workspace
+npm run lint        # eslint for every workspace
+npm test            # vitest for every workspace
+```
+
+Single workspace:
+
+```bash
+npm run typecheck -w @stellarpay/api
+npm test -w @stellarpay/bridge
+```
+
+`apps/api` integration tests start a real Postgres container with
+`testcontainers`, so **Docker must be running**. The suite fails fast with a
+clear message when `docker info` does not succeed.
+
+## Configuration
+
+Every service has its own `.env.example`. Only templates are committed; `.env`
+is gitignored.
+
+| File                            | Key variables                                                                                                                                                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/api/.env.example`         | `DATABASE_URL`, `STELLAR_RPC`, `STELLAR_NETWORK_PASSPHRASE`, `STELLAR_CONTROLLER`, `PORT`, `CORS_ORIGINS`, `REDIS_URL`                                                                        |
+| `services/payment/.env.example` | `ETHEREUM_RPC`, `POLYGON_RPC`, `SOLANA_RPC`, `ETHEREUM_BRIDGE`, `POLYGON_BRIDGE`, `STELLAR_RPC`, `STELLAR_CONTROLLER`, `RELAYER_SECRET`, `ATTESTER_KEYS`/`_FILE`, `EVM_ATTESTER_KEYS`/`_FILE` |
+| `services/indexer/.env.example` | `DATABASE_URL`, `SOROBAN_RPC`, `STELLAR_EVENT_CONTRACTS`, `STELLAR_POOL`, `RECONCILE_SOURCE_ACCOUNT`, `RECONCILE_WRAPPED_ASSETS`                                                              |
+| `services/cron/.env.example`    | `DATABASE_URL`, source-chain RPCs, `RELAYER_SECRET`                                                                                                                                           |
+
+`RELAYER_SECRET` and `ATTESTER_KEYS` are the high-value secrets. Prefer the
+mounted-file variables (`ATTESTER_KEYS_FILE`, `EVM_ATTESTER_KEYS_FILE`) so keys
+never sit in plaintext environment variables.
+
+CORS: set `CORS_ORIGINS` to the frontend origin in production (comma-separated).
+`*` is the local default only.
+
+## Deployment
+
+Each service is a Docker image built from the repository root:
+
+```bash
+docker build -f docker/api.Dockerfile     -t stellarpay-api:0.1.0     .
+docker build -f docker/bridge.Dockerfile  -t stellarpay-bridge:0.1.0  .
+docker build -f docker/indexer.Dockerfile -t stellarpay-indexer:0.1.0 .
+docker build -f docker/relayer.Dockerfile -t stellarpay-relayer:0.1.0 .
+```
+
+Run the API with
+`docker run -p 4000:4000 --env-file apps/api/.env stellarpay-api:0.1.0`. Any
+container host (Render, Fly.io, ECS, Kubernetes) works; only `PORT` and the
+environment variables differ. Postgres and Redis are managed services in
+production — do not run them inside the API container.
+
+The API exposes `/health` for liveness and `/metrics` for Prometheus. Both are
+excluded from rate limiting so probes cannot trip it.
+
+## Known limitations
+
+- The unwrap → `Bridge.release` path is implemented and unit-tested but has
+  never run against a deployed EVM `Bridge` (none exists).
+- Solana is a watcher scaffold, not a working bridge.
+- The reconciler has not run against a deployment with real activity.
+- `npm audit` findings in the API's dev dependencies (`testcontainers`, `vitest`
+  chain) are open; the audit step is advisory until those majors are bumped.
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## License
+
+Apache-2.0 — see [`LICENSE`](LICENSE).
