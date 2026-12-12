@@ -7,7 +7,7 @@ import { routeRateLimiter } from "../middleware/rate-limiter.js";
 const QUOTE_MAX_PER_MIN = 60;
 
 const QuoteWrap = z.object({
-  sourceChain: z.enum(["ethereum", "polygon", "solana"]),
+  sourceChain: z.enum(["ethereum", "polygon"]),
   token: z.string(),
   amount: z.string(),
   stellarDest: z.string(),
@@ -15,7 +15,7 @@ const QuoteWrap = z.object({
 
 const QuoteUnwrap = z.object({
   amount: z.string(),
-  sourceChain: z.enum(["ethereum", "polygon", "solana"]),
+  sourceChain: z.enum(["ethereum", "polygon"]),
   sourceAddr: z.string(),
 });
 

@@ -7,7 +7,6 @@ import { SolanaWatcher } from "./chains/solana.js";
 import { StellarUnwrapWatcher } from "./chains/stellar.js";
 import { StellarMinter } from "./mint/stellarMinter.js";
 import { EvmReleaser, buildReleaseContexts } from "./release/evmRelease.js";
-import { stellarPayment } from "./stellarPayment.js";
 import { prisma } from "./store/db.js";
 import {
   bridgeEventLagSeconds,

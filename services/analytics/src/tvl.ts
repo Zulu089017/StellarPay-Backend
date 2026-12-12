@@ -1,5 +1,7 @@
 // TVL Metrics Service
-// Aggregates Total Value Locked across all lending markets and chains.
+// Derives a TVL snapshot from the public API's on-chain stats (/v1/stats).
+// The API prices every market through the oracle, so no local price table or
+// synthetic data is involved.
 
 export interface TvlSnapshot {
   timestamp: string;
@@ -17,52 +19,70 @@ export interface TvlAsset {
   utilization: number; // 0-100%
 }
 
+interface StatsMarket {
+  asset: string;
+  totalSupply: string;
+  utilization: number;
+  supplyApy: number;
+  borrowApy: number;
+  supplyUsd?: number;
+  borrowUsd?: number;
+}
+
+interface StatsResponse {
+  tvlUsd: number;
+  totalBorrowUsd?: number;
+  utilization?: number;
+  markets: StatsMarket[];
+  updatedAt?: string;
+}
+
+const BASE_UNITS = 10_000_000; // 7 decimals
+
 export class TvlMetrics {
   private snapshots: TvlSnapshot[] = [];
 
-  /** Compute current TVL from live data. */
+  constructor(
+    private readonly apiUrl: string = process.env.STELLARPAY_API_URL ??
+      "http://localhost:4000",
+  ) {}
+
+  /** Read /v1/stats and convert it into a TVL snapshot. */
   async computeTvl(): Promise<TvlSnapshot> {
-    // In production: query the indexer/oracle for live data.
-    // Here we return computed mock data representing the protocol state.
+    const response = await fetch(new URL("/v1/stats", this.apiUrl));
+    if (!response.ok) {
+      throw new Error(`stats request failed: HTTP ${response.status}`);
+    }
+
+    const stats = (await response.json()) as Partial<StatsResponse>;
+    if (typeof stats.tvlUsd !== "number" || !Array.isArray(stats.markets)) {
+      throw new Error("stats response is missing tvlUsd or markets");
+    }
+
+    const byAsset: Record<string, TvlAsset> = {};
+    for (const market of stats.markets) {
+      if (typeof market.supplyUsd !== "number") {
+        throw new Error(`market ${market.asset} is missing supplyUsd`);
+      }
+      byAsset[market.asset] = {
+        symbol: market.asset,
+        tvl: Number(market.totalSupply) / BASE_UNITS,
+        tvlUsd: market.supplyUsd,
+        supplyApy: market.supplyApy * 100,
+        borrowApy: market.borrowApy * 100,
+        utilization: market.utilization * 100,
+      };
+    }
+
     const snapshot: TvlSnapshot = {
-      timestamp: new Date().toISOString(),
-      totalTvlUsd: 12_400_000,
-      byChain: {
-        stellar: 8_200_000,
-        ethereum: 2_800_000,
-        polygon: 960_000,
-        solana: 440_000,
-      },
-      byAsset: {
-        XLM: {
-          symbol: "XLM",
-          tvl: 50_000_000,
-          tvlUsd: 5_000_000,
-          supplyApy: 2.8,
-          borrowApy: 4.2,
-          utilization: 62,
-        },
-        wETH: {
-          symbol: "wETH",
-          tvl: 1_200,
-          tvlUsd: 3_000_000,
-          supplyApy: 1.2,
-          borrowApy: 2.5,
-          utilization: 45,
-        },
-        wUSDC: {
-          symbol: "wUSDC",
-          tvl: 4_400_000,
-          tvlUsd: 4_400_000,
-          supplyApy: 4.5,
-          borrowApy: 6.8,
-          utilization: 78,
-        },
-      },
+      timestamp: stats.updatedAt ?? new Date().toISOString(),
+      totalTvlUsd: stats.tvlUsd,
+      // Only Stellar has a deployment today; the EVM bridge is not deployed.
+      byChain: { stellar: stats.tvlUsd },
+      byAsset,
     };
 
     this.snapshots.push(snapshot);
-    // Keep last 100 snapshots
     if (this.snapshots.length > 100) {
       this.snapshots = this.snapshots.slice(-100);
     }

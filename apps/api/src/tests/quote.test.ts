@@ -25,10 +25,10 @@ describe("POST /v1/quote/wrap", () => {
     }
   });
 
-  it("accepts every sourceChain enum (ethereum, polygon, solana)", async () => {
+  it("accepts every supported sourceChain (ethereum, polygon)", async () => {
     const app = await buildApp({ logger: false });
     try {
-      for (const chain of ["ethereum", "polygon", "solana"] as const) {
+      for (const chain of ["ethereum", "polygon"] as const) {
         const res = await app.inject({
           method: "POST",
           url: "/v1/quote/wrap",

@@ -1,7 +1,7 @@
 // API Authentication Module
 // Supports JWT-based auth for dashboard users and API-key auth for service-to-service.
 
-import { createHash, randomBytes } from "crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 
 export interface AuthUser {
   id: string;
@@ -17,9 +17,26 @@ export interface ApiKey {
   expiresAt: string | null;
 }
 
-// ── JWT-like token (simplified for scaffold) ──
+// ── JWT-like token ──
 
-const TOKEN_SECRET = process.env.AUTH_SECRET || randomBytes(32).toString("hex");
+const CONFIGURED_SECRET = process.env.AUTH_SECRET;
+if (!CONFIGURED_SECRET && process.env.NODE_ENV === "production") {
+  throw new Error("AUTH_SECRET must be set in production");
+}
+// A random per-process secret is acceptable for local tests only: tokens do
+// not survive a restart, which is loud enough to notice.
+const TOKEN_SECRET = CONFIGURED_SECRET ?? randomBytes(32).toString("hex");
+const TOKEN_TTL_SECONDS = 86_400;
+
+function sign(data: string): string {
+  return createHmac("sha256", TOKEN_SECRET).update(data).digest("base64url");
+}
+
+function signaturesMatch(a: string, b: string): boolean {
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
 
 export function createToken(user: AuthUser): string {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
@@ -29,27 +46,18 @@ export function createToken(user: AuthUser): string {
       pub: user.publicKey,
       role: user.role,
       iat: Math.floor(Date.now() / 1000),
-      exp: Math.floor(Date.now() / 1000) + 86_400, // 24h
+      exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS,
     }),
   ).toString("base64url");
 
-  const signature = createHash("sha256")
-    .update(`${header}.${payload}.${TOKEN_SECRET}`)
-    .digest("base64url");
-
-  return `${header}.${payload}.${signature}`;
+  return `${header}.${payload}.${sign(`${header}.${payload}`)}`;
 }
 
 export function verifyToken(token: string): AuthUser | null {
   try {
     const [header, payload, signature] = token.split(".");
     if (!header || !payload || !signature) return null;
-
-    const expected = createHash("sha256")
-      .update(`${header}.${payload}.${TOKEN_SECRET}`)
-      .digest("base64url");
-
-    if (signature !== expected) return null;
+    if (!signaturesMatch(signature, sign(`${header}.${payload}`))) return null;
 
     const decoded = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (decoded.exp && decoded.exp < Math.floor(Date.now() / 1000)) return null;

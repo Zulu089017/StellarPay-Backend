@@ -70,7 +70,7 @@ export async function marketsRoutes(app: FastifyInstance) {
     );
   });
 
-  app.get<{ Params: { asset: string } }>("/v1/markets/:asset", async (req, reply) => {
+  app.get<{ Params: { asset: string } }>("/v1/markets/:asset", async (req) => {
     const asset = decodeURIComponent(req.params.asset);
     return { asset, ...(await computeMarkets(asset)) };
   });

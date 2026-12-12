@@ -1,6 +1,6 @@
 import { Connection, PublicKey } from "@solana/web3.js";
 import { config } from "../config.js";
-import { saveEvent, prisma } from "../store/db.js";
+import { prisma } from "../store/db.js";
 import type { SourceEvent } from "../types.js";
 import { logger } from "../utils/logger.js";
 
@@ -22,7 +22,6 @@ export class SolanaWatcher {
 
   async pollOnce(): Promise<SourceEvent[]> {
     const head = await this.conn.getSlot();
-    const _from = (this.lastSlot ?? head - 50) + 1;
 
     const sigs = await this.conn.getSignaturesForAddress(this.bridge, { limit: 100 });
     const events: SourceEvent[] = [];

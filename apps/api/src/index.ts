@@ -5,6 +5,9 @@ import { marketsRoutes } from "./routes/markets.js";
 import { positionsRoutes } from "./routes/positions.js";
 import { quoteRoutes } from "./routes/quote.js";
 import { eventsRoutes } from "./routes/events.js";
+import { historyRoutes } from "./routes/history.js";
+import { liquidatableRoutes } from "./routes/liquidatable.js";
+import { statsRoutes } from "./routes/stats.js";
 import { attachWebsocket } from "./stream.js";
 import { rateLimiter, closeRateLimiter } from "./middleware/rate-limiter.js";
 import {
@@ -81,6 +84,9 @@ export async function buildApp(
   await app.register(positionsRoutes);
   await app.register(quoteRoutes);
   await app.register(eventsRoutes);
+  await app.register(historyRoutes);
+  await app.register(liquidatableRoutes);
+  await app.register(statsRoutes);
 
   attachWebsocket(app);
 
