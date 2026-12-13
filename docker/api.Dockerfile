@@ -1,6 +1,6 @@
 # Build from the repository root:
 #   docker build -f docker/api.Dockerfile -t stellarpay-api:0.1.0 .
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
@@ -13,7 +13,7 @@ RUN npm ci
 COPY . .
 RUN npm run prisma:generate -w @stellarpay/api && npm run build -w @stellarpay/api
 
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /repo/node_modules ./node_modules
