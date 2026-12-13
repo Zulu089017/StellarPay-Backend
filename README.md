@@ -9,6 +9,7 @@ here talks to the deployed Soroban contracts on Stellar Testnet and to the EVM
 - License: Apache-2.0
 - Runtime: Node.js >= 22.5 (the API tests use `testcontainers`, which needs it)
 - Package manager: **npm workspaces** (no pnpm, no Turborepo)
+- Status: **testnet, pre-audit**, no hosted API, EVM bridge not deployed
 
 ## Services
 
@@ -17,7 +18,7 @@ here talks to the deployed Soroban contracts on Stellar Testnet and to the EVM
 | `apps/api`              | `@stellarpay/api`          | REST + WebSocket API: markets, positions, events, quotes, health factor | 4000 |
 | `services/payment`      | `@stellarpay/bridge`       | Wrap (EVM → Stellar) and unwrap → `Bridge.release` (Stellar → EVM)      | 4100 |
 | `services/indexer`      | `@stellarpay/indexer`      | Soroban + EVM event indexer, `X-1…X-4` reconciler                       | 4200 |
-| `services/cron`         | `@stellarpay/relayer`      | Transaction submission / retry loop                                     | —    |
+| `services/cron`         | `@stellarpay/relayer`      | Transaction submission / retry loop                                     | 4300 |
 | `services/notification` | `@stellarpay/notification` | WebSocket fan-out helper                                                | —    |
 | `services/analytics`    | `@stellarpay/analytics`    | TVL / protocol analytics helpers                                        | —    |
 
@@ -84,6 +85,9 @@ npm run lint        # eslint for every workspace
 npm test            # vitest for every workspace
 ```
 
+The suite totals **165 tests**: API 39, indexer 57, bridge 56, notification 6,
+analytics 6, relayer 1.
+
 Single workspace:
 
 ```bash
@@ -134,17 +138,32 @@ production — do not run them inside the API container.
 The API exposes `/health` for liveness and `/metrics` for Prometheus. Both are
 excluded from rate limiting so probes cannot trip it.
 
+## CI and security
+
+- CI is configured to run typecheck, lint, tests and build for every workspace
+  on Node 22. The first GitHub Actions run is still pending.
+- `npm audit --audit-level=high` is **blocking**; CodeQL analyzes the TypeScript
+  source and Dependabot tracks npm, Docker and GitHub Actions.
+- `npm audit` reports **0 high/critical** and 15 moderate advisories as of
+  2026-12-13. The remaining moderates are in dev tooling (`testcontainers`,
+  `jayson`, ESLint) and are documented rather than force-upgraded.
+- Report vulnerabilities through [`SECURITY.md`](SECURITY.md), not public
+  issues. Community participation follows
+  [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+
 ## Known limitations
 
+- No hosted API or dashboard. Everything here is intended to run locally or on
+  infrastructure you control.
 - The unwrap → `Bridge.release` path is implemented and unit-tested but has
   never run against a deployed EVM `Bridge` (none exists). Chains configured
   with the zero placeholder bridge/token address stay disabled.
 - Solana is a watcher scaffold, not a working bridge.
 - The reconciler has not run against a deployment with real activity.
-- `npm audit` reports **0 high/critical** and 15 moderate advisories as of
-  2026-12-13. The remaining moderates are in dev tooling (`testcontainers`,
-  `jayson`, ESLint) and are documented rather than force-upgraded; CI fails on
-  high/critical.
+- The deployed Testnet WASM predates the current contract source; see the
+  [verification status](https://github.com/Zulu089017/StellarPay-Documentation/blob/main/verification-status.md)
+  and
+  [`release-checklist.md`](https://github.com/Zulu089017/StellarPay-Documentation/blob/main/release-checklist.md).
 
 ## Contributing
 

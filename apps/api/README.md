@@ -45,16 +45,24 @@ error if `docker info` doesn't succeed.
 # prisma + testcontainers + vitest peer ranges; the runtime is fine)
 npm install --legacy-peer-deps
 
-# run the suite (23 tests, ~10s on a warm cache)
+# run the suite (39 tests as of 2026-12-13)
 npm test
 ```
 
 What's covered:
 
-- `src/tests/markets.test.ts` — `/v1/markets`, `/v1/markets/:asset` (6 tests)
+- `src/tests/markets.test.ts` — `/v1/markets`, `/v1/markets/:asset` (8 tests)
 - `src/tests/positions.test.ts` — `/v1/positions/:user`,
-  `/v1/health-factor/:user` (8 tests)
-- `src/tests/quote.test.ts` — `/v1/quote/wrap`, `/v1/quote/unwrap` (6 tests)
+  `/v1/health-factor/:user` (5 tests)
+- `src/tests/quote.test.ts` — `/v1/quote/wrap`, `/v1/quote/unwrap` (7 tests)
+- `src/tests/auth.test.ts` — authentication (3 tests)
+- `src/tests/events.test.ts` — event feeds (2 tests)
+- `src/tests/history.test.ts` — `/v1/history/:user` (2 tests)
+- `src/tests/liquidatable.test.ts` — `/v1/liquidatable` (2 tests)
+- `src/tests/rate-limiter.test.ts` — rate limiting and probe exemptions (5
+  tests)
+- `src/tests/release-status.test.ts` — bridge release status (3 tests)
+- `src/tests/stats.test.ts` — `/v1/stats` (2 tests)
 
 Helpers in `src/tests/helpers/`:
 
