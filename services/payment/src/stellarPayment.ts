@@ -1,11 +1,4 @@
-import {
-  Horizon,
-  Keypair,
-  TransactionBuilder,
-  Operation,
-  Asset,
-  Memo,
-} from "@stellar/stellar-sdk";
+import { Horizon, Keypair, TransactionBuilder, Operation, Asset, Memo } from "@stellar/stellar-sdk";
 import { config } from "./config.js";
 import { logger } from "./utils/logger.js";
 
@@ -125,10 +118,7 @@ export class StellarPaymentService {
     built.sign(kp);
     const result = await this.server.submitTransaction(built);
 
-    logger.info(
-      { hash: result.hash, dest: params.toAddress },
-      "path payment sent",
-    );
+    logger.info({ hash: result.hash, dest: params.toAddress }, "path payment sent");
 
     return {
       hash: result.hash,
@@ -165,9 +155,7 @@ export class StellarPaymentService {
         ledger: tx.ledger ?? null,
         createdAt: tx.created_at,
         fee: (tx as any).fee_charged?.toString() ?? "unknown",
-        operations: tx.operation_count
-          ? [`${tx.operation_count} operations`]
-          : [],
+        operations: tx.operation_count ? [`${tx.operation_count} operations`] : [],
       };
     } catch {
       return null;

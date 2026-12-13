@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-git clone https://github.com/ZuLu0890/StellarPay-Backend.git
+git clone https://github.com/Zulu089017/StellarPay-Backend.git
 cd StellarPay-Backend
 npm ci
 npm run prisma:generate

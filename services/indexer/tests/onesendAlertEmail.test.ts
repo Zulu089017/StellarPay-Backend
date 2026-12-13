@@ -39,7 +39,12 @@ const SYNTHETIC_ALERT: ReconcileAlert = {
   ] satisfies Mismatch[],
 };
 
-function fakeFetch(response: { success?: unknown; message?: unknown; error?: unknown; code?: unknown }) {
+function fakeFetch(response: {
+  success?: unknown;
+  message?: unknown;
+  error?: unknown;
+  code?: unknown;
+}) {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   const impl = (async (url: string | URL | Request, init?: RequestInit) => {
     calls.push({ url: String(url), init });

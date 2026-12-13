@@ -30,9 +30,7 @@ export async function setup(): Promise<() => Promise<void>> {
   }
 
   // Step 2: start the container.
-  const container: StartedPostgreSqlContainer = await new PostgreSqlContainer(
-    "postgres:16-alpine",
-  )
+  const container: StartedPostgreSqlContainer = await new PostgreSqlContainer("postgres:16-alpine")
     .withDatabase("spg_test")
     .withUsername("test")
     .withPassword("test")

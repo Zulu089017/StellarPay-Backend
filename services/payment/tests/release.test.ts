@@ -14,6 +14,7 @@ vi.mock("../src/store/db.js", () => db);
 
 import {
   EvmReleaser,
+  buildReleaseContexts,
   isAlreadyReleasedError,
   releaseTypedValue,
   type BridgeLike,
@@ -76,6 +77,47 @@ function fakeBridge(
 beforeEach(() => {
   vi.clearAllMocks();
   db.countPendingReleases.mockResolvedValue(0);
+});
+
+const releaseCfg = (over: Record<string, unknown> = {}) =>
+  ({
+    ETHEREUM_RPC: "https://eth.example",
+    POLYGON_RPC: "https://polygon.example",
+    ETHEREUM_BRIDGE: BRIDGE,
+    POLYGON_BRIDGE: "0x0000000000000000000000000000000000000004",
+    ETHEREUM_RELEASE_TOKEN: TOKEN,
+    POLYGON_RELEASE_TOKEN: "0x0000000000000000000000000000000000000005",
+    ETHEREUM_RELAYER_PK: KEY1,
+    POLYGON_RELAYER_PK: KEY2,
+    EVM_ATTESTER_THRESHOLD: 1,
+    ...over,
+  }) as unknown as Parameters<typeof buildReleaseContexts>[0];
+
+describe("buildReleaseContexts", () => {
+  it("enables a chain only when bridge, token, key and threshold are all set", () => {
+    const contexts = buildReleaseContexts(releaseCfg(), 1);
+    expect(Object.keys(contexts)).toEqual(["ethereum", "polygon"]);
+    expect(contexts.ethereum?.bridge).toBe(ethers.getAddress(BRIDGE));
+  });
+
+  it("never enables the release path against a zero placeholder bridge", () => {
+    const contexts = buildReleaseContexts(releaseCfg({ ETHEREUM_BRIDGE: ethers.ZeroAddress }), 1);
+    expect(contexts.ethereum).toBeUndefined();
+    expect(contexts.polygon).toBeDefined();
+  });
+
+  it("never enables the release path against a zero placeholder token", () => {
+    const contexts = buildReleaseContexts(
+      releaseCfg({ POLYGON_RELEASE_TOKEN: ethers.ZeroAddress }),
+      1,
+    );
+    expect(contexts.polygon).toBeUndefined();
+  });
+
+  it("stays disabled below the attester threshold", () => {
+    const contexts = buildReleaseContexts(releaseCfg({ EVM_ATTESTER_THRESHOLD: 2 }), 1);
+    expect(contexts).toEqual({});
+  });
 });
 
 describe("releaseTypedValue", () => {

@@ -42,7 +42,7 @@ export function payloadHash(args: {
   // 2. chain_id (u32 LE)
   const cid = Buffer.alloc(4);
   cid.writeUInt32LE(args.chainId >>> 0);
-  bufs.push(cid);  // 3. source_addr (32 raw bytes) — shared encoding with the on-chain
+  bufs.push(cid); // 3. source_addr (32 raw bytes) — shared encoding with the on-chain
   //    BytesN<32> (see src/validation.ts)
   bufs.push(sourceAddrToBytes(args.sourceToken));
   // 4. amount (i64 LE) — clamp to i64 range

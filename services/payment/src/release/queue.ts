@@ -15,9 +15,7 @@ import { logger } from "../utils/logger.js";
  * is intentionally small and explicit.
  */
 export class UnwrapEnqueuer {
-  constructor(
-    private readonly saveRow: (ev: UnwrapEvent) => Promise<void> = saveUnwrap,
-  ) {}
+  constructor(private readonly saveRow: (ev: UnwrapEvent) => Promise<void> = saveUnwrap) {}
 
   async enqueue(ev: UnwrapEvent): Promise<void> {
     await this.saveRow(ev);

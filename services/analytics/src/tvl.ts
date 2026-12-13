@@ -43,8 +43,7 @@ export class TvlMetrics {
   private snapshots: TvlSnapshot[] = [];
 
   constructor(
-    private readonly apiUrl: string = process.env.STELLARPAY_API_URL ??
-      "http://localhost:4000",
+    private readonly apiUrl: string = process.env.STELLARPAY_API_URL ?? "http://localhost:4000",
   ) {}
 
   /** Read /v1/stats and convert it into a TVL snapshot. */
@@ -92,9 +91,7 @@ export class TvlMetrics {
 
   /** Get the latest TVL snapshot. */
   getLatest(): TvlSnapshot | null {
-    return this.snapshots.length > 0
-      ? this.snapshots[this.snapshots.length - 1]
-      : null;
+    return this.snapshots.length > 0 ? this.snapshots[this.snapshots.length - 1] : null;
   }
 
   /** Get TVL change over a period (in seconds). */
@@ -107,9 +104,8 @@ export class TvlMetrics {
     for (let i = this.snapshots.length - 2; i >= 0; i--) {
       if (new Date(this.snapshots[i].timestamp).getTime() < cutoff) {
         const absolute = now.totalTvlUsd - this.snapshots[i].totalTvlUsd;
-        const percentage = this.snapshots[i].totalTvlUsd > 0
-          ? (absolute / this.snapshots[i].totalTvlUsd) * 100
-          : 0;
+        const percentage =
+          this.snapshots[i].totalTvlUsd > 0 ? (absolute / this.snapshots[i].totalTvlUsd) * 100 : 0;
         return { absolute, percentage };
       }
     }

@@ -31,15 +31,25 @@ export async function listPendingMints(): Promise<StellarMintRequest[]> {
     orderBy: { createdAt: "asc" },
     take: 50,
   });
-  return rows.map((r: { chain: string; sourceTx: string; sourceLogIndex: number; sourceAddress: string; amount: bigint; to: string; salt: string }) => ({
-    chain: r.chain as SourceChainId,
-    sourceTx: r.sourceTx,
-    sourceLogIndex: r.sourceLogIndex,
-    sourceAddress: r.sourceAddress,
-    amount: r.amount,
-    to: r.to,
-    salt: r.salt,
-  }));
+  return rows.map(
+    (r: {
+      chain: string;
+      sourceTx: string;
+      sourceLogIndex: number;
+      sourceAddress: string;
+      amount: bigint;
+      to: string;
+      salt: string;
+    }) => ({
+      chain: r.chain as SourceChainId,
+      sourceTx: r.sourceTx,
+      sourceLogIndex: r.sourceLogIndex,
+      sourceAddress: r.sourceAddress,
+      amount: r.amount,
+      to: r.to,
+      salt: r.salt,
+    }),
+  );
 }
 
 export async function markMinted(
@@ -110,10 +120,7 @@ export async function listPendingReleases(limit = 25) {
 /** Mark an unwrap released only after its release is confirmed on-chain.
  *  `releaseTxHash` is null when the release was already executed on-chain by
  *  another party (replay detected); the row is still terminal. */
-export async function markUnwrapReleased(
-  id: string,
-  releaseTxHash: string | null,
-): Promise<void> {
+export async function markUnwrapReleased(id: string, releaseTxHash: string | null): Promise<void> {
   await prisma.unwrapEvent.update({
     where: { id },
     data: {

@@ -57,6 +57,8 @@ export interface ReleaseRow {
  * Build the chain contexts from configuration. Chains with a missing token,
  * RPC or submitter key are simply omitted: unwraps for them stay `pending`
  * instead of failing, and can be drained once the deployment is configured.
+ * A zero (placeholder) bridge or token address is treated as unconfigured so
+ * the release path can never be enabled against a null contract.
  * This is also what keeps the service from advertising a chain it cannot
  * actually complete a transfer on.
  */
@@ -93,6 +95,13 @@ export function buildReleaseContexts(
 
   for (const c of candidates) {
     if (!c.rpc || !c.bridge || !c.token || !c.pk) continue;
+    if (
+      c.bridge.toLowerCase() === ethers.ZeroAddress ||
+      c.token.toLowerCase() === ethers.ZeroAddress
+    ) {
+      logger.warn({ chain: c.chain }, "release path left disabled: placeholder contract address");
+      continue;
+    }
     if (attesterKeyCount < cfg.EVM_ATTESTER_THRESHOLD) continue;
     try {
       const provider = new ethers.JsonRpcProvider(c.rpc);

@@ -61,9 +61,7 @@ describe("GET /v1/markets", () => {
     const app = await buildApp({ logger: false });
     try {
       const res = await app.inject({ method: "GET", url: "/v1/markets" });
-      const xlm = (res.json() as Array<Record<string, unknown>>).find(
-        (m) => m.asset === "XLM",
-      )!;
+      const xlm = (res.json() as Array<Record<string, unknown>>).find((m) => m.asset === "XLM")!;
       expect(xlm.utilization).toBeCloseTo(0.9);
       expect(xlm.borrowApy).toBeCloseTo(0.77);
     } finally {
@@ -79,9 +77,7 @@ describe("GET /v1/markets", () => {
     const app = await buildApp({ logger: false });
     try {
       const res = await app.inject({ method: "GET", url: "/v1/markets" });
-      const xlm = (res.json() as Array<Record<string, unknown>>).find(
-        (m) => m.asset === "XLM",
-      )!;
+      const xlm = (res.json() as Array<Record<string, unknown>>).find((m) => m.asset === "XLM")!;
       expect(xlm.totalSupply).toBe("600"); // 1000 - 400
     } finally {
       await app.close();
@@ -96,9 +92,7 @@ describe("GET /v1/markets", () => {
     const app = await buildApp({ logger: false });
     try {
       const res = await app.inject({ method: "GET", url: "/v1/markets" });
-      const xlm = (res.json() as Array<Record<string, unknown>>).find(
-        (m) => m.asset === "XLM",
-      )!;
+      const xlm = (res.json() as Array<Record<string, unknown>>).find((m) => m.asset === "XLM")!;
       expect(xlm.totalSupply).toBe("1000");
       expect(xlm.totalBorrow).toBe("300"); // 500 - 200
     } finally {

@@ -43,7 +43,9 @@ describe("isValidSalt", () => {
 
 describe("isValidStellarDest", () => {
   it("accepts a well-formed account address", () => {
-    expect(isValidStellarDest("GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H")).toBe(true);
+    expect(isValidStellarDest("GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H")).toBe(
+      true,
+    );
   });
 
   it("rejects garbage", () => {

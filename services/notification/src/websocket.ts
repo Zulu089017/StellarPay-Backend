@@ -2,7 +2,7 @@
 // Pushes real-time updates to connected clients for events, price changes, and alerts.
 
 import { WebSocketServer, WebSocket } from "ws";
-import { createServer } from "http";
+import { createServer, type Server } from "http";
 
 const LOG_PREFIX = "[NotificationService]";
 
@@ -18,13 +18,16 @@ export class NotificationService {
   private clients = new Map<string, Set<WebSocket>>();
   private channelsByClient = new Map<WebSocket, Set<string>>();
   private port: number;
+  private server?: Server;
 
   constructor(port = 4200) {
     this.port = port;
   }
 
-  start(): void {
+  /** Start listening and resolve with the bound port (0 picks a free one). */
+  start(): Promise<number> {
     const server = createServer();
+    this.server = server;
     this.wss = new WebSocketServer({ server });
 
     this.wss.on("connection", (ws) => {
@@ -35,8 +38,29 @@ export class NotificationService {
       this.subscribe(ws, "all");
     });
 
-    server.listen(this.port, () => {
-      process.stdout.write(`${LOG_PREFIX} WebSocket server listening on :${this.port}\n`);
+    return new Promise((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(this.port, () => {
+        const address = server.address();
+        const bound = typeof address === "object" && address ? address.port : this.port;
+        process.stdout.write(`${LOG_PREFIX} WebSocket server listening on :${bound}\n`);
+        resolve(bound);
+      });
+    });
+  }
+
+  /** Close client sockets and stop the HTTP server. */
+  async stop(): Promise<void> {
+    for (const client of this.wss?.clients ?? []) client.terminate();
+    this.clients.clear();
+    this.channelsByClient.clear();
+    await new Promise<void>((resolve) => {
+      if (!this.wss) return resolve();
+      this.wss.close(() => resolve());
+    });
+    await new Promise<void>((resolve) => {
+      if (!this.server) return resolve();
+      this.server.close(() => resolve());
     });
   }
 

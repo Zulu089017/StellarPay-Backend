@@ -50,10 +50,7 @@ export class EthereumWatcher {
       fromBlock: from,
       toBlock: to,
       topics: [
-        [
-          this.iface.getEvent("Locked")!.topicHash,
-          this.iface.getEvent("Burned")!.topicHash,
-        ],
+        [this.iface.getEvent("Locked")!.topicHash, this.iface.getEvent("Burned")!.topicHash],
       ],
     });
 

@@ -11,8 +11,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "devDependencies": {
-    "@types/node": "^20.14.10",
+    "@types/node": "^24.0.0",
     "typescript": "^5.5.3",
-    "vitest": "^2.0.4"
+    "vitest": "^5.1.2",
+    "vite": "^8.4.2"
   }
 }

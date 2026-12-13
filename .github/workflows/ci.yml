@@ -31,8 +31,8 @@ jobs:
       - run: npm run typecheck -w ${{ matrix.workspace }}
       - run: npm run lint -w ${{ matrix.workspace }}
       - run: npm test -w ${{ matrix.workspace }}
-      - name: Audit (advisory)
-        run: npm audit --audit-level=high || true
+      - name: Audit dependencies (fails on high/critical)
+        run: npm audit --audit-level=high
 
   build:
     name: Build all workspaces
@@ -45,4 +45,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npm run format:check || true
+      - run: npm run format:check

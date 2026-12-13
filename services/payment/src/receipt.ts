@@ -44,9 +44,7 @@ export function generateReceipt(data: ReceiptData): SignedReceipt {
     data.network,
   ].join(":");
 
-  const signature = createHash("sha256")
-    .update(payload)
-    .digest("hex");
+  const signature = createHash("sha256").update(payload).digest("hex");
 
   return {
     ...data,

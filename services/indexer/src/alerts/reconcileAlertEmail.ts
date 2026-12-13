@@ -27,7 +27,9 @@ export interface AlertEmailOptions extends OnesendOptions {
 }
 
 /** Email alerts are live only when explicitly enabled and given a recipient. */
-export function isAlertEmailEnabled(env: Record<string, string | undefined> = process.env): boolean {
+export function isAlertEmailEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
   return (
     env.RECONCILE_ALERT_EMAIL_ENABLED === "true" &&
     (env.RECONCILE_ALERT_EMAIL_TO ?? "").trim() !== ""

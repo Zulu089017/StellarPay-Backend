@@ -145,7 +145,9 @@ export class StellarMinter {
       // MAX_MINT_ATTEMPTS it is marked failed so later events drain.
       if (attempts > MAX_MINT_ATTEMPTS) {
         await prisma.mintRequest.update({
-          where: { sourceTx_sourceLogIndex: { sourceTx: req.sourceTx, sourceLogIndex: req.sourceLogIndex } },
+          where: {
+            sourceTx_sourceLogIndex: { sourceTx: req.sourceTx, sourceLogIndex: req.sourceLogIndex },
+          },
           data: { status: "failed", attempts, lastError: "max mint attempts exceeded" },
         });
         logger.error({ req }, "mint request dead-lettered after max attempts");
@@ -168,14 +170,21 @@ export class StellarMinter {
         } else {
           failed++;
           await prisma.mintRequest.update({
-            where: { sourceTx_sourceLogIndex: { sourceTx: req.sourceTx, sourceLogIndex: req.sourceLogIndex } },
+            where: {
+              sourceTx_sourceLogIndex: {
+                sourceTx: req.sourceTx,
+                sourceLogIndex: req.sourceLogIndex,
+              },
+            },
             data: { attempts, lastError: "mint attempt failed" },
           });
         }
       } catch (err) {
         failed++;
         await prisma.mintRequest.update({
-          where: { sourceTx_sourceLogIndex: { sourceTx: req.sourceTx, sourceLogIndex: req.sourceLogIndex } },
+          where: {
+            sourceTx_sourceLogIndex: { sourceTx: req.sourceTx, sourceLogIndex: req.sourceLogIndex },
+          },
           data: { attempts, lastError: String(err) },
         });
         logger.error({ err, req }, "mint failed");
@@ -244,7 +253,7 @@ export class StellarMinter {
       return false;
     }
     const saltScval = xdr.ScVal.scvBytes(saltBytes);
-    const nonceU64 = nativeToScVal(nonce, { type: "u64" });    // sourceAddress is a 32-byte BytesN<32> on-chain. Shared encoding with
+    const nonceU64 = nativeToScVal(nonce, { type: "u64" }); // sourceAddress is a 32-byte BytesN<32> on-chain. Shared encoding with
     // the signer's payloadHash (see src/validation.ts) — the C-6 canary
     // pins the digest on both sides.
     const sourceAddrBytes = sourceAddrToBytes(req.sourceAddress);
@@ -280,8 +289,7 @@ export class StellarMinter {
       logger.info({ tx: result.hash, sourceTx: req.sourceTx }, "minted wTKN on Stellar");
       return true;
     } catch (err) {
-      const detail =
-        typeof err === "object" && err !== null ? JSON.stringify(err) : String(err);
+      const detail = typeof err === "object" && err !== null ? JSON.stringify(err) : String(err);
       // Idempotency: if the previous attempt actually landed on-chain but
       // its response was lost (RPC timeout), the retry reverts with
       // "salt already used". Mark the request minted so it is not retried
@@ -289,7 +297,10 @@ export class StellarMinter {
       if (detail.includes("salt already used")) {
         await markMinted(req.sourceTx, req.sourceLogIndex, "replayed-salt");
         bridgeMintsTotal.inc();
-        logger.warn({ sourceTx: req.sourceTx }, "salt replay — wrap already landed, marking minted");
+        logger.warn(
+          { sourceTx: req.sourceTx },
+          "salt replay — wrap already landed, marking minted",
+        );
         return true;
       }
       bridgeMintFailuresTotal.inc();

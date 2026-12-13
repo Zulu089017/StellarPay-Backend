@@ -51,7 +51,7 @@ path stays disabled until a deployment exists.
 ## Install
 
 ```bash
-git clone https://github.com/ZuLu0890/StellarPay-Backend.git
+git clone https://github.com/Zulu089017/StellarPay-Backend.git
 cd StellarPay-Backend
 npm ci
 npm run prisma:generate
@@ -137,11 +137,14 @@ excluded from rate limiting so probes cannot trip it.
 ## Known limitations
 
 - The unwrap → `Bridge.release` path is implemented and unit-tested but has
-  never run against a deployed EVM `Bridge` (none exists).
+  never run against a deployed EVM `Bridge` (none exists). Chains configured
+  with the zero placeholder bridge/token address stay disabled.
 - Solana is a watcher scaffold, not a working bridge.
 - The reconciler has not run against a deployment with real activity.
-- `npm audit` findings in the API's dev dependencies (`testcontainers`, `vitest`
-  chain) are open; the audit step is advisory until those majors are bumped.
+- `npm audit` reports **0 high/critical** and 15 moderate advisories as of
+  2026-12-13. The remaining moderates are in dev tooling (`testcontainers`,
+  `jayson`, ESLint) and are documented rather than force-upgraded; CI fails on
+  high/critical.
 
 ## Contributing
 

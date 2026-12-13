@@ -11,8 +11,7 @@ describe("payloadHash", () => {
   it("produces a deterministic 32-byte sha256 digest", () => {
     const args = {
       chainId: 1,
-      sourceToken:
-        "0x1111111111111111111111111111111111111111111111111111111111111111",
+      sourceToken: "0x1111111111111111111111111111111111111111111111111111111111111111",
       amount: 1_000_000n,
       stellarDest: "GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H",
       salt: "0x2222222222222222222222222222222222222222222222222222222222222222",
@@ -22,9 +21,7 @@ describe("payloadHash", () => {
     const h2 = payloadHash(args);
     expect(h1).toBeInstanceOf(Uint8Array);
     expect(h1.length).toBe(32);
-    expect(Buffer.from(h1).toString("hex")).toBe(
-      Buffer.from(h2).toString("hex"),
-    );
+    expect(Buffer.from(h1).toString("hex")).toBe(Buffer.from(h2).toString("hex"));
   });
 
   /**
@@ -52,8 +49,7 @@ describe("payloadHash", () => {
   it("matches the pinned canonical sha256 digest (drift canary)", () => {
     const args = {
       chainId: 1,
-      sourceToken:
-        "0x1111111111111111111111111111111111111111111111111111111111111111",
+      sourceToken: "0x1111111111111111111111111111111111111111111111111111111111111111",
       amount: 1_000_000n,
       stellarDest: "GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H",
       salt: "0x2222222222222222222222222222222222222222222222222222222222222222",
@@ -89,9 +85,7 @@ describe("payloadHash", () => {
     // this exact length, so the off-chain signer must too.
     // (If @stellar/stellar-sdk changes its XDR format, this test will fail.)
     const { Address } = await import("@stellar/stellar-sdk");
-    const xdr = Address.fromString(
-      "GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H",
-    )
+    const xdr = Address.fromString("GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H")
       .toScVal()
       .toXDR();
     expect(Buffer.from(xdr).length).toBe(44);
@@ -110,12 +104,12 @@ describe("payloadHash", () => {
     expect(Buffer.from(payloadHash({ ...base, chainId: 2 })).toString("hex")).not.toBe(
       Buffer.from(h0).toString("hex"),
     );
-    expect(
-      Buffer.from(payloadHash({ ...base, amount: 1_000_001n })).toString("hex"),
-    ).not.toBe(Buffer.from(h0).toString("hex"));
-    expect(
-      Buffer.from(payloadHash({ ...base, nonce: 43n })).toString("hex"),
-    ).not.toBe(Buffer.from(h0).toString("hex"));
+    expect(Buffer.from(payloadHash({ ...base, amount: 1_000_001n })).toString("hex")).not.toBe(
+      Buffer.from(h0).toString("hex"),
+    );
+    expect(Buffer.from(payloadHash({ ...base, nonce: 43n })).toString("hex")).not.toBe(
+      Buffer.from(h0).toString("hex"),
+    );
     expect(
       Buffer.from(
         payloadHash({

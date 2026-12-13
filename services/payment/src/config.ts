@@ -35,11 +35,23 @@ const Env = z.object({
   EVM_ATTESTER_THRESHOLD: z.coerce.number().int().positive().default(2),
   // Canonical token address released on each source chain. A chain without a
   // token configured stays disabled (no unwraps are processed for it).
-  ETHEREUM_RELEASE_TOKEN: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional(),
-  POLYGON_RELEASE_TOKEN: z.string().regex(/^0x[a-fA-F0-9]{40}$/).optional(),
+  ETHEREUM_RELEASE_TOKEN: z
+    .string()
+    .regex(/^0x[a-fA-F0-9]{40}$/)
+    .optional(),
+  POLYGON_RELEASE_TOKEN: z
+    .string()
+    .regex(/^0x[a-fA-F0-9]{40}$/)
+    .optional(),
   // EVM tx submitter keys. Without one, the release path is read-only.
-  ETHEREUM_RELAYER_PK: z.string().regex(/^(0x)?[a-fA-F0-9]{64}$/).optional(),
-  POLYGON_RELAYER_PK: z.string().regex(/^(0x)?[a-fA-F0-9]{64}$/).optional(),
+  ETHEREUM_RELAYER_PK: z
+    .string()
+    .regex(/^(0x)?[a-fA-F0-9]{64}$/)
+    .optional(),
+  POLYGON_RELAYER_PK: z
+    .string()
+    .regex(/^(0x)?[a-fA-F0-9]{64}$/)
+    .optional(),
   // Block confirmations required before an unwrap is marked released.
   EVM_RELEASE_CONFIRMATIONS: z.coerce.number().int().positive().default(2),
   EVM_RELEASE_GAS_LIMIT: z.coerce.number().int().positive().default(300_000),
@@ -70,9 +82,7 @@ function loadAttesterKeys(): string[] {
     .map((s) => s.trim())
     .filter(Boolean);
   if (keys.length === 0) {
-    throw new Error(
-      "no attester keys configured — set ATTESTER_KEYS or ATTESTER_KEYS_FILE",
-    );
+    throw new Error("no attester keys configured — set ATTESTER_KEYS or ATTESTER_KEYS_FILE");
   }
   return keys;
 }

@@ -6,7 +6,7 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ZuLu0890/StellarPay-Backend.git"
+    "url": "https://github.com/Zulu089017/StellarPay-Backend.git"
   },
   "engines": {
     "node": ">=22.5"
@@ -39,5 +39,10 @@
     "eslint": "^8.57.0",
     "prettier": "^3.3.3",
     "typescript": "^5.5.3"
+  },
+  "overrides": {
+    "ethers": {
+      "ws": "^8.23.2"
+    }
   }
 }

@@ -16,29 +16,43 @@ vi.mock("express", () => {
 });
 
 vi.mock("@stellar/stellar-sdk", () => ({
-  Horizon: { Server: vi.fn(() => ({ operations: vi.fn() })) },
-  rpc: { Server: vi.fn(() => ({ getHealth: vi.fn() })) },
+  Horizon: {
+    Server: vi.fn(function () {
+      return { operations: vi.fn() };
+    }),
+  },
+  rpc: {
+    Server: vi.fn(function () {
+      return { getHealth: vi.fn() };
+    }),
+  },
   Networks: { TESTNET: "Test SDF Network ; September 2015" },
 }));
 
 vi.mock("ethers", () => ({
   ethers: {
-    JsonRpcProvider: vi.fn(),
-    Interface: vi.fn(() => ({ parseLog: vi.fn() })),
+    JsonRpcProvider: vi.fn(function () {
+      return {};
+    }),
+    Interface: vi.fn(function () {
+      return { parseLog: vi.fn() };
+    }),
     isAddress: vi.fn(() => false),
     ZeroAddress: "0x0000000000000000000000000000000000000000",
   },
 }));
 
 vi.mock("@prisma/client", () => ({
-  PrismaClient: vi.fn(() => ({
-    cursor: { findUnique: vi.fn() },
-    wrapEvent: { findMany: vi.fn(() => []), upsert: vi.fn() },
-    unwrapEvent: { findMany: vi.fn(() => []) },
-    lendingEvent: { findMany: vi.fn(() => []) },
-    bridgeEvent: { findMany: vi.fn(() => []), upsert: vi.fn() },
-    reconciliationRun: { findFirst: vi.fn(() => null) },
-  })),
+  PrismaClient: vi.fn(function (this: unknown) {
+    return {
+      cursor: { findUnique: vi.fn() },
+      wrapEvent: { findMany: vi.fn(() => []), upsert: vi.fn() },
+      unwrapEvent: { findMany: vi.fn(() => []) },
+      lendingEvent: { findMany: vi.fn(() => []) },
+      bridgeEvent: { findMany: vi.fn(() => []), upsert: vi.fn() },
+      reconciliationRun: { findFirst: vi.fn(() => null) },
+    };
+  }),
   Prisma: { PrismaClientKnownRequestError: class extends Error {} },
 }));
 

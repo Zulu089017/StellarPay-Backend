@@ -25,7 +25,8 @@ async function computeMarkets(asset?: string) {
   // never produce a negative market or a divide-by-zero utilization.
   const totalSupply = v.supply > v.withdraw ? v.supply - v.withdraw : 0n;
   const totalBorrow = v.borrow > v.repay ? v.borrow - v.repay : 0n;
-  const utilization = totalSupply === 0n ? 0 : Number((totalBorrow * 10_000n) / totalSupply) / 10_000;
+  const utilization =
+    totalSupply === 0n ? 0 : Number((totalBorrow * 10_000n) / totalSupply) / 10_000;
 
   // H4 FIX: Use the same kinked-linear rate model as the on-chain
   // `lending_pool.borrow_apy_bps()`. Default params:
@@ -38,7 +39,7 @@ async function computeMarkets(asset?: string) {
   const SLOPE1_BPS = 1000;
   const SLOPE2_BPS = 13000;
   const KINK_BPS = 8000;
-  const RESERVE_FACTOR = 0.10;
+  const RESERVE_FACTOR = 0.1;
 
   const uBps = Math.round(utilization * 10_000);
   let borrowApyBps: number;
@@ -66,7 +67,10 @@ export async function marketsRoutes(app: FastifyInstance) {
       _count: { _all: true },
     });
     return Promise.all(
-      groups.map(async (g: { asset: string }) => ({ asset: g.asset, ...(await computeMarkets(g.asset)) })),
+      groups.map(async (g: { asset: string }) => ({
+        asset: g.asset,
+        ...(await computeMarkets(g.asset)),
+      })),
     );
   });
 
