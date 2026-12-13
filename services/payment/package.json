@@ -18,7 +18,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@noble/ed25519": "^2.1.0",
+    "@noble/ed25519": "^3.3.0",
     "@prisma/client": "5.15.1",
     "@solana/web3.js": "^1.95.2",
     "@stellar/stellar-sdk": "^16.2.0",
