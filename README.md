@@ -47,7 +47,9 @@ liquidation         CDG34DGA3GSYVGDIEAUJVLTX2XOD2UDAEPFBH2FGG3VUEFEQVFQR5RX7
 ```
 
 No EVM `Bridge` is deployed: those addresses are placeholders and the release
-path stays disabled until a deployment exists.
+path stays disabled until a deployment exists. `GET /v1/markets` reads live
+Soroban state through `apps/api/src/stellar/reader.ts` (not the indexer tables)
+and returns 502 rather than fabricated numbers when the chain cannot be read.
 
 ## Install
 
@@ -135,17 +137,18 @@ container host (Render, Fly.io, ECS, Kubernetes) works; only `PORT` and the
 environment variables differ. Postgres and Redis are managed services in
 production — do not run them inside the API container.
 
-The API exposes `/health` for liveness and `/metrics` for Prometheus. Both are
+The API exposes `/health` for liveness, `/ready` for database readiness (503
+when Postgres is unreachable) and `/metrics` for Prometheus. All three are
 excluded from rate limiting so probes cannot trip it.
 
 ## CI and security
 
-- CI is configured to run typecheck, lint, tests and build for every workspace
-  on Node 22. The first GitHub Actions run is still pending.
+- CI runs typecheck, lint, format check, tests and build for every workspace on
+  Node 22 on every push and pull request.
 - `npm audit --audit-level=high` is **blocking**; CodeQL analyzes the TypeScript
   source and Dependabot tracks npm, Docker and GitHub Actions.
 - `npm audit` reports **0 high/critical** and 15 moderate advisories as of
-  2026-12-13. The remaining moderates are in dev tooling (`testcontainers`,
+  2026-12-15. The remaining moderates are in dev tooling (`testcontainers`,
   `jayson`, ESLint) and are documented rather than force-upgraded.
 - Report vulnerabilities through [`SECURITY.md`](SECURITY.md), not public
   issues. Community participation follows

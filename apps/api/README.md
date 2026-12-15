@@ -6,7 +6,9 @@ to any connected WebSocket client.
 
 ## Endpoints (REST)
 
-- `GET  /health`
+- `GET  /health` — liveness
+- `GET  /ready` — readiness (checks Postgres; 503 on failure)
+- `GET  /metrics` — Prometheus exposition
 - `GET  /v1/wrap-events`
 - `GET  /v1/unwrap-events`
 - `GET  /v1/lending-events?user=…&asset=…`
@@ -15,10 +17,13 @@ to any connected WebSocket client.
 - `GET  /v1/markets/:asset` — single market detail
 - `GET  /v1/positions/:user` — all open positions for a user
 - `GET  /v1/health-factor/:user` — computed health factor
+- `GET  /v1/stats` — protocol totals
+- `GET  /v1/history/:user` — user transaction history
+- `GET  /v1/liquidatable` — liquidatable positions
 - `POST /v1/quote/wrap` — body: `{ sourceChain, token, amount, stellarDest }` →
-  return fee estimate
-- `POST /v1/quote/unwrap` — body: `{ amount, sourceChain, sourceAddr }` → return
-  fee estimate
+  bridge quote; returns **503** while the cross-chain bridge is disabled
+- `POST /v1/quote/unwrap` — body: `{ amount, sourceChain, sourceAddr }` → bridge
+  quote; returns **503** while the cross-chain bridge is disabled
 - `WS   /v1/stream` — push: `wrap`, `unwrap`, `supply`, `borrow`, `repay`,
   `liquidate` events
 
@@ -41,17 +46,14 @@ in Docker and exercise every JSON route end-to-end via Fastify's in-process
 error if `docker info` doesn't succeed.
 
 ```bash
-# one-time (npm's strict resolver refuses this combination of
-# prisma + testcontainers + vitest peer ranges; the runtime is fine)
-npm install --legacy-peer-deps
-
-# run the suite (39 tests as of 2026-12-13)
+# run the suite (38 tests as of 2026-12-15)
 npm test
 ```
 
 What's covered:
 
-- `src/tests/markets.test.ts` — `/v1/markets`, `/v1/markets/:asset` (8 tests)
+- `src/tests/markets.test.ts` — `/v1/markets`, `/v1/markets/:asset` (6 tests,
+  on-chain reader mocked)
 - `src/tests/positions.test.ts` — `/v1/positions/:user`,
   `/v1/health-factor/:user` (5 tests)
 - `src/tests/quote.test.ts` — `/v1/quote/wrap`, `/v1/quote/unwrap` (7 tests)
@@ -63,11 +65,12 @@ What's covered:
   tests)
 - `src/tests/release-status.test.ts` — bridge release status (3 tests)
 - `src/tests/stats.test.ts` — `/v1/stats` (2 tests)
+- `src/tests/health.test.ts` — `/health`, `/ready`, security headers (1 test)
 
 Helpers in `src/tests/helpers/`:
 
-- `global-setup.ts` — starts the Postgres container, runs `prisma db push`,
-  exports `DATABASE_URL` to the fork pool
+- `global-setup.ts` — starts the Postgres container, runs `prisma db push`, and
+  supplies `DATABASE_URL` to the test workers
 - `setup-env.ts` — `setupFile` that asserts `DATABASE_URL` was propagated (clear
   error if not)
 - `db.ts` — `resetDb()` truncates the event tables for per-test isolation
@@ -75,5 +78,5 @@ Helpers in `src/tests/helpers/`:
   id + txHash counters
 
 In CI, mount `/var/run/docker.sock` (DinD) or set `DOCKER_HOST`. The suite uses
-`pool: "forks"` + `singleFork: true` to serialise tests against the single
-shared container.
+`pool: "forks"` + `fileParallelism: false` to serialise test files against the
+single shared container.

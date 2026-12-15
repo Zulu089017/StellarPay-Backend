@@ -60,8 +60,10 @@ supported: its unwraps stay `pending` until the deployment is configured.
 
 > **Status:** both directions are implemented and unit-tested. Neither has been
 > run against a deployed EVM `Bridge` (none exists yet — see
-> [`DEPLOYMENTS.md`](../../DEPLOYMENTS.md)). Treat the release path as untested
-> in production until that run happens.
+> [`DEPLOYMENTS.md`](https://github.com/Zulu089017/StellarPay-Documentation/blob/main/DEPLOYMENTS.md)).
+> Treat the release path as untested in production until that run happens.
+> Solana is a disabled watcher scaffold: unless a verified `SOLANA_PROGRAM_ID`
+> is configured it logs that it is disabled and polls nothing.
 
 ## Run
 
