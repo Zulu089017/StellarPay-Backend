@@ -6,6 +6,9 @@ const Env = z.object({
   ETHEREUM_RPC: z.string().url(),
   POLYGON_RPC: z.string().url(),
   SOLANA_RPC: z.string().url(),
+  // Solana bridging is an unimplemented scaffold. The watcher stays disabled
+  // unless a real deployed bridge program id is configured.
+  SOLANA_PROGRAM_ID: z.string().optional(),
 
   ETHEREUM_BRIDGE: z.string().regex(/^0x[a-fA-F0-9]{40}$/),
   POLYGON_BRIDGE: z.string().regex(/^0x[a-fA-F0-9]{40}$/),

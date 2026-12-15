@@ -11,23 +11,35 @@ const POLLER_NAME = "solana";
  *  the off-chain indexer stores the parsed events. */
 export class SolanaWatcher {
   private conn: Connection;
-  private bridge: PublicKey;
+  private bridge: PublicKey | null = null;
   private lastSlot: number | null = null;
 
   constructor() {
     this.conn = new Connection(config.SOLANA_RPC, "confirmed");
-    // TBD: replace with the deployed bridge program id
-    this.bridge = new PublicKey("11111111111111111111111111111111");
+    if (config.SOLANA_PROGRAM_ID) {
+      try {
+        this.bridge = new PublicKey(config.SOLANA_PROGRAM_ID);
+      } catch {
+        logger.warn({ programId: config.SOLANA_PROGRAM_ID }, "invalid SOLANA_PROGRAM_ID");
+      }
+    }
+    if (!this.bridge) {
+      logger.warn("Solana watcher disabled: no verified bridge program configured (scaffold only)");
+    }
+  }
+
+  get enabled(): boolean {
+    return this.bridge !== null;
   }
 
   async pollOnce(): Promise<SourceEvent[]> {
+    if (!this.bridge) return [];
     const head = await this.conn.getSlot();
 
     const sigs = await this.conn.getSignaturesForAddress(this.bridge, { limit: 100 });
     const events: SourceEvent[] = [];
     for (const s of sigs) {
-      // For the scaffold we just record the signature; the real implementation
-      // would decode the Anchor event into a SourceEvent.
+      // Solana event decoding is not implemented; signatures are only logged.
       logger.debug({ sig: s.signature, slot: s.slot }, "solana bridge tx");
     }
     this.lastSlot = head;
@@ -40,6 +52,7 @@ export class SolanaWatcher {
   }
 
   async start() {
+    if (!this.bridge) return;
     this.lastSlot = await this.getLastSlotFromDb();
     logger.info({ from: this.lastSlot }, "solana watcher starting");
   }

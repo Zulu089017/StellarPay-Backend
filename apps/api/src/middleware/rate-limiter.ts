@@ -24,7 +24,7 @@ const DEFAULT_MAX = 300;
 const DEFAULT_WINDOW_MS = 60_000;
 
 /** Paths that bypass the limiter entirely (probes + Prometheus scrapes). */
-const BYPASS_PATHS = new Set(["/health", "/metrics"]);
+const BYPASS_PATHS = new Set(["/health", "/ready", "/metrics"]);
 
 let redis: Redis | null = null;
 let redisUrl = process.env.REDIS_URL;

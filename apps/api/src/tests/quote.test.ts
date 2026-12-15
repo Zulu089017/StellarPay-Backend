@@ -15,11 +15,9 @@ describe("POST /v1/quote/wrap", () => {
           stellarDest: "GABCDEFGHIJKLMNOPQRSTUVWXYZ234567ABCDEFGHIJKLMNOPQRSTUVWXYZ",
         },
       });
-      expect(res.statusCode).toBe(200);
+      expect(res.statusCode).toBe(503);
       const body = res.json() as Record<string, unknown>;
-      expect(body.bridgeFee).toBe("1000000");
-      expect(body.estimatedTime).toBe("30-90s");
-      expect(body.rate).toBe("1:1");
+      expect(body.error).toBe("bridge quotes unavailable");
     } finally {
       await app.close();
     }
@@ -39,7 +37,7 @@ describe("POST /v1/quote/wrap", () => {
             stellarDest: "GABC",
           },
         });
-        expect(res.statusCode, `chain=${chain}`).toBe(200);
+        expect(res.statusCode, `chain=${chain}`).toBe(503);
       }
     } finally {
       await app.close();
@@ -95,11 +93,9 @@ describe("POST /v1/quote/unwrap", () => {
           sourceAddr: "0xabc",
         },
       });
-      expect(res.statusCode).toBe(200);
+      expect(res.statusCode).toBe(503);
       const body = res.json() as Record<string, unknown>;
-      expect(body.bridgeFee).toBe("0");
-      expect(body.estimatedTime).toBe("30-120s");
-      expect(body.rate).toBe("1:1");
+      expect(body.error).toBe("bridge quotes unavailable");
     } finally {
       await app.close();
     }

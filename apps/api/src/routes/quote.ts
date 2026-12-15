@@ -19,29 +19,30 @@ const QuoteUnwrap = z.object({
   sourceAddr: z.string(),
 });
 
-/** Quote endpoints. The scaffold returns a fixed-fee estimate; production
- *  computes fees from real-time gas oracles. */
+/**
+ * Cross-chain bridge quotes are unavailable until real bridge deployments and
+ * fee/gas sources are configured and verified. Returning a fixed fee/rate
+ * would fabricate financial information, so both endpoints validate input and
+ * then respond 503 until a live quote source exists.
+ */
 export async function quoteRoutes(app: FastifyInstance) {
   app.addHook("preHandler", routeRateLimiter("quote", QUOTE_MAX_PER_MIN));
 
   app.post("/v1/quote/wrap", async (req, reply) => {
     const body = QuoteWrap.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
-    const bridgeFee = "1000000"; // 0.1 wTKN in 7-decimal
-    return {
-      bridgeFee,
-      estimatedTime: "30-90s",
-      rate: "1:1",
-    };
+    return reply.code(503).send({
+      error: "bridge quotes unavailable",
+      detail: "cross-chain bridge is disabled until verified deployments are configured",
+    });
   });
 
   app.post("/v1/quote/unwrap", async (req, reply) => {
     const body = QuoteUnwrap.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
-    return {
-      bridgeFee: "0",
-      estimatedTime: "30-120s",
-      rate: "1:1",
-    };
+    return reply.code(503).send({
+      error: "bridge quotes unavailable",
+      detail: "cross-chain bridge is disabled until verified deployments are configured",
+    });
   });
 }

@@ -64,6 +64,9 @@ export function validateEnvironment(): EnvValidationResult {
   }
 
   // Warnings
+  if (!config.SOLANA_PROGRAM_ID) {
+    warnings.push("SOLANA_PROGRAM_ID is not set — Solana bridge watcher is disabled (scaffold)");
+  }
   if (config.STELLAR_NETWORK_PASSPHRASE.includes("Test")) {
     warnings.push("Running on Stellar testnet — do not use for production assets");
   }

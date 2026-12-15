@@ -59,7 +59,12 @@ async function main() {
     );
   }
 
-  await Promise.all([eth.start(), poly.start(), sol.start(), stellarW.start()]);
+  await Promise.all([
+    eth.start(),
+    poly.start(),
+    sol.enabled ? sol.start() : Promise.resolve(),
+    stellarW.start(),
+  ]);
 
   const tick = async () => {
     if (!running) return;

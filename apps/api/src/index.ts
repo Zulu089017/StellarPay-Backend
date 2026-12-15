@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { config } from "./config.js";
+import { prisma } from "./db.js";
 import { marketsRoutes } from "./routes/markets.js";
 import { positionsRoutes } from "./routes/positions.js";
 import { quoteRoutes } from "./routes/quote.js";
@@ -46,6 +47,16 @@ export async function buildApp(
     opts.corsOrigin ?? (config.CORS_ORIGINS === "*" ? true : config.CORS_ORIGINS.split(","));
   await app.register(cors, { origin });
 
+  // Baseline security headers for every response (no extra dependency).
+  app.addHook("onSend", async (_req, reply, payload) => {
+    reply.header("x-content-type-options", "nosniff");
+    reply.header("x-frame-options", "DENY");
+    reply.header("referrer-policy", "no-referrer");
+    reply.header("cross-origin-opener-policy", "same-origin");
+    reply.header("permissions-policy", "camera=(), microphone=(), geolocation=()");
+    return payload;
+  });
+
   // Prometheus HTTP metrics: stamp the start time in onRequest, record
   // duration + status in onResponse. `startedAt` is set on the raw req
   // (not the fastify wrapper) so it survives across hooks.
@@ -75,6 +86,17 @@ export async function buildApp(
 
   app.get("/health", async () => ({ ok: true, service: "spg-api", uptime: process.uptime() }));
 
+  // Readiness: verifies the database dependency used by indexer-backed routes.
+  app.get("/ready", async (_req, reply) => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      return { ok: true, service: "spg-api", checks: { database: "ok" } };
+    } catch (err) {
+      app.log.error({ err }, "readiness check failed");
+      return reply.code(503).send({ ok: false, service: "spg-api", checks: { database: "error" } });
+    }
+  });
+
   app.get("/metrics", async (_req, reply) => {
     reply.header("content-type", metricsContentType());
     return metricsBody();
@@ -88,7 +110,10 @@ export async function buildApp(
   await app.register(liquidatableRoutes);
   await app.register(statsRoutes);
 
-  attachWebsocket(app);
+  const closeWebsocket = attachWebsocket(app);
+  app.addHook("onClose", async () => {
+    closeWebsocket();
+  });
 
   return app;
 }

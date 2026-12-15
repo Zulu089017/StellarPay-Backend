@@ -22,10 +22,10 @@ describe("rate limiting", () => {
     const app = await buildApp({ logger: false, rateLimit: true });
     try {
       for (let i = 0; i < 5; i++) {
-        const ok = await app.inject({ method: "GET", url: "/v1/markets" });
+        const ok = await app.inject({ method: "GET", url: "/v1/wrap-events" });
         expect(ok.statusCode).toBe(200);
       }
-      const res = await app.inject({ method: "GET", url: "/v1/markets" });
+      const res = await app.inject({ method: "GET", url: "/v1/wrap-events" });
       expect(res.statusCode).toBe(429);
       expect(res.json().error).toBe("Too Many Requests");
       expect(res.headers["retry-after"]).toBeDefined();
@@ -58,8 +58,8 @@ describe("rate limiting", () => {
       const before = await app.inject({ method: "GET", url: "/metrics" });
       const beforeHits = Number(/http_ratelimit_hits_total (\d+)/.exec(before.body)?.[1] ?? 0);
 
-      await app.inject({ method: "GET", url: "/v1/markets" }); // allowed
-      const rejected = await app.inject({ method: "GET", url: "/v1/markets" });
+      await app.inject({ method: "GET", url: "/v1/wrap-events" }); // allowed
+      const rejected = await app.inject({ method: "GET", url: "/v1/wrap-events" });
       expect(rejected.statusCode).toBe(429);
 
       const after = await app.inject({ method: "GET", url: "/metrics" });
