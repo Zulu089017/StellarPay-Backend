@@ -31,6 +31,13 @@ const cache = new Map<string, { value: unknown; expires: number }>();
 let sourceAccount: Account | null = null;
 let sourceAccountExpires = 0;
 
+/** Clears the short-lived read cache; used by tests that change simulated state. */
+export function clearOnchainCache(): void {
+  cache.clear();
+  sourceAccount = null;
+  sourceAccountExpires = 0;
+}
+
 function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
@@ -108,6 +115,7 @@ export interface ChainMarket {
   asset: string;
   totalSupply: string;
   totalBorrow: string;
+  borrowIndex: string;
   utilization: number;
   supplyApy: number;
   borrowApy: number;
@@ -163,9 +171,10 @@ export async function getOnchainMarkets(assets?: string[]): Promise<ChainMarket[
   const list = assets ?? (await listAssets());
   return Promise.all(
     list.map(async (asset) => {
-      const [totalSupply, totalBorrow, borrowApyBps] = await Promise.all([
+      const [totalSupply, totalBorrow, borrowIndex, borrowApyBps] = await Promise.all([
         simulate<bigint>(config.STELLAR_LENDING_POOL, "total_deposit", [sym(asset)]),
         simulate<bigint>(config.STELLAR_LENDING_POOL, "total_borrow", [sym(asset)]),
+        simulate<bigint>(config.STELLAR_LENDING_POOL, "borrow_index", [sym(asset)]),
         simulate<number>(config.STELLAR_LENDING_POOL, "borrow_apy_bps", [sym(asset)]),
       ]);
       const supply = nonNegative(totalSupply);
@@ -176,6 +185,7 @@ export async function getOnchainMarkets(assets?: string[]): Promise<ChainMarket[
         asset,
         totalSupply: supply.toString(),
         totalBorrow: debt.toString(),
+        borrowIndex: nonNegative(borrowIndex).toString(),
         utilization,
         supplyApy: borrowApy * utilization * 0.9,
         borrowApy,

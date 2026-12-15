@@ -13,7 +13,7 @@ to any connected WebSocket client.
 - `GET  /v1/unwrap-events`
 - `GET  /v1/lending-events?user=…&asset=…`
 - `GET  /v1/markets` — list of supported assets with rates, total supply, total
-  borrow, utilization
+  borrow, borrow index, utilization
 - `GET  /v1/markets/:asset` — single market detail
 - `GET  /v1/positions/:user` — all open positions for a user
 - `GET  /v1/health-factor/:user` — computed health factor
@@ -46,7 +46,7 @@ in Docker and exercise every JSON route end-to-end via Fastify's in-process
 error if `docker info` doesn't succeed.
 
 ```bash
-# run the suite (38 tests as of 2026-12-15)
+# run the suite (41 tests as of 2026-12-15)
 npm test
 ```
 
@@ -54,6 +54,8 @@ What's covered:
 
 - `src/tests/markets.test.ts` — `/v1/markets`, `/v1/markets/:asset` (6 tests,
   on-chain reader mocked)
+- `src/tests/consistency.test.ts` — X-4 view consistency via mocked Soroban RPC
+  (3 tests: all six values, 1-unit divergence detection, 502 on RPC failure)
 - `src/tests/positions.test.ts` — `/v1/positions/:user`,
   `/v1/health-factor/:user` (5 tests)
 - `src/tests/quote.test.ts` — `/v1/quote/wrap`, `/v1/quote/unwrap` (7 tests)

@@ -14,6 +14,7 @@ vi.mock("../stellar/reader.js", () => ({
         asset: "XLM",
         totalSupply: "10000000000",
         totalBorrow: "4000000000",
+        borrowIndex: "1234567890123456789",
         utilization: 0.4,
         supplyApy: 0.0252,
         borrowApy: 0.07,

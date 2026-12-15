@@ -87,7 +87,7 @@ npm run lint        # eslint for every workspace
 npm test            # vitest for every workspace
 ```
 
-The suite totals **164 tests**: API 38, indexer 57, bridge 56, notification 6,
+The suite totals **167 tests**: API 41, indexer 57, bridge 56, notification 6,
 analytics 6, relayer 1.
 
 Single workspace:
