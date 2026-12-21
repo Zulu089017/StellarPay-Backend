@@ -34,10 +34,10 @@
     "test:relayer": "npm test -w @stellarpay/relayer"
   },
   "devDependencies": {
-    "@typescript-eslint/eslint-plugin": "^8.15.0",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^8.15.0",
     "eslint": "^8.57.0",
-    "prettier": "^3.3.3",
+    "prettier": "^3.10.3",
     "typescript": "^5.5.3"
   },
   "overrides": {
