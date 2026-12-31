@@ -27,6 +27,7 @@ if (!CONFIGURED_SECRET && process.env.NODE_ENV === "production") {
 // not survive a restart, which is loud enough to notice.
 const TOKEN_SECRET = CONFIGURED_SECRET ?? randomBytes(32).toString("hex");
 const TOKEN_TTL_SECONDS = 86_400;
+const ALLOWED_ROLES = new Set<AuthUser["role"]>(["user", "admin", "service"]);
 
 function sign(data: string): string {
   return createHmac("sha256", TOKEN_SECRET).update(data).digest("base64url");
@@ -38,15 +39,17 @@ function signaturesMatch(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-export function createToken(user: AuthUser): string {
+export function createToken(user: AuthUser, opts: { ttlSeconds?: number } = {}): string {
+  const now = Math.floor(Date.now() / 1000);
+  const ttl = opts.ttlSeconds ?? TOKEN_TTL_SECONDS;
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
   const payload = Buffer.from(
     JSON.stringify({
       sub: user.id,
       pub: user.publicKey,
       role: user.role,
-      iat: Math.floor(Date.now() / 1000),
-      exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS,
+      iat: now,
+      exp: now + ttl,
     }),
   ).toString("base64url");
 
@@ -55,16 +58,31 @@ export function createToken(user: AuthUser): string {
 
 export function verifyToken(token: string): AuthUser | null {
   try {
-    const [header, payload, signature] = token.split(".");
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const [header, payload, signature] = parts;
     if (!header || !payload || !signature) return null;
+
+    // Reject any algorithm other than the one this service signs with.
+    const headerObj = JSON.parse(Buffer.from(header, "base64url").toString());
+    if (!headerObj || typeof headerObj !== "object" || headerObj.alg !== "HS256") return null;
+
     if (!signaturesMatch(signature, sign(`${header}.${payload}`))) return null;
 
     const decoded = JSON.parse(Buffer.from(payload, "base64url").toString());
-    if (decoded.exp && decoded.exp < Math.floor(Date.now() / 1000)) return null;
+    if (!decoded || typeof decoded !== "object") return null;
+
+    const now = Math.floor(Date.now() / 1000);
+    // `exp` is mandatory: a token without an expiry never becomes invalid.
+    if (typeof decoded.exp !== "number" || !Number.isFinite(decoded.exp) || decoded.exp <= now) {
+      return null;
+    }
+    if (typeof decoded.sub !== "string" || decoded.sub.length === 0) return null;
+    if (!ALLOWED_ROLES.has(decoded.role)) return null;
 
     return {
       id: decoded.sub,
-      publicKey: decoded.pub,
+      publicKey: typeof decoded.pub === "string" ? decoded.pub : "",
       role: decoded.role,
     };
   } catch {
