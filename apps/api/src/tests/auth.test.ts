@@ -23,6 +23,38 @@ describe("Auth Module", () => {
     expect(verifyToken(tampered)).toBeNull();
   });
 
+  it("rejects expired tokens", () => {
+    const token = createToken(
+      { id: "user-1", publicKey: "GABC123", role: "user" },
+      { ttlSeconds: -10 },
+    );
+    expect(verifyToken(token)).toBeNull();
+  });
+
+  it("rejects a token whose algorithm header is not HS256", () => {
+    const token = createToken({ id: "user-1", publicKey: "GABC123", role: "user" });
+    const [, payload, signature] = token.split(".");
+    const badHeader = Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString(
+      "base64url",
+    );
+    expect(verifyToken(`${badHeader}.${payload}.${signature}`)).toBeNull();
+  });
+
+  it("rejects tokens with an unknown role", () => {
+    const token = createToken({
+      id: "user-1",
+      publicKey: "GABC123",
+      role: "superadmin" as never,
+    });
+    expect(verifyToken(token)).toBeNull();
+  });
+
+  it("rejects tokens with extra segments or empty parts", () => {
+    const token = createToken({ id: "user-1", publicKey: "GABC123", role: "user" });
+    expect(verifyToken(`${token}.extra`)).toBeNull();
+    expect(verifyToken("..")).toBeNull();
+  });
+
   it("manages API keys", () => {
     const key = createApiKey("Test Key", "indexer");
     expect(key.key).toMatch(/^spg_/);

@@ -1,0 +1,7 @@
+# CODEOWNERS — default reviewers for StellarPay Backend
+*                               @ZuLu0890
+/apps/api/                      @ZuLu0890
+/services/                      @ZuLu0890
+/docker/                        @ZuLu0890
+/.github/                       @ZuLu0890
+SECURITY.md                     @ZuLu0890
