@@ -147,9 +147,18 @@ excluded from rate limiting so probes cannot trip it.
   Node 22 on every push and pull request.
 - `npm audit --audit-level=high` is **blocking**; CodeQL analyzes the TypeScript
   source and Dependabot tracks npm, Docker and GitHub Actions.
-- `npm audit` reports **0 high/critical** and 15 moderate advisories as of
-  2026-12-15. The remaining moderates are in dev tooling (`testcontainers`,
-  `jayson`, ESLint) and are documented rather than force-upgraded.
+- `npm audit` reports **0 high/critical** and 4 moderate advisories as of
+  2026-12-31. Root `overrides` pin `axios` to `^1.23.0` and `ws` to `^8.23.4`
+  (transitive dependencies of `@stellar/stellar-sdk` and `ethers`). The
+  remaining moderates are in dev tooling (`minimatch`, `stream-json`, `uuid`)
+  and are documented rather than force-upgraded.
+- API auth tokens must use `HS256`, carry a valid `exp` claim and a role from
+  `{user, admin, service}`; regression tests cover these rules.
+- Branch protection (`main`), secret scanning, push protection, Dependabot
+  alerts and read-only default workflow permissions are enabled and verified.
+  `CODEOWNERS` assigns review to `@ZuLu0890`; actions are pinned to commit SHAs.
+  See the
+  [2026-12-31 remediation record](https://github.com/Zulu089017/StellarPay-Documentation/blob/main/security-remediation-2026-12-31.md).
 - Report vulnerabilities through [`SECURITY.md`](SECURITY.md), not public
   issues. Community participation follows
   [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
